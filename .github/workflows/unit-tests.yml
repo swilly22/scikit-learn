@@ -141,6 +141,8 @@ jobs:
         if: github.event_name == 'pull_request' && vars.TEST_IMPACT != 'off'
         uses: FalkorDB/auryn-test-impact@v1.6.5
         continue-on-error: true
+        with:
+          auryn-version: 1.8.3
 
       - name: Keep the list for the test jobs
         if: steps.auryn.outputs.run-all == 'false'
