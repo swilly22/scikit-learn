@@ -131,6 +131,8 @@ jobs:
       pull-requests: write # one short comment with the numbers (not on pull requests from forks)
     outputs:
       run-all: ${{ steps.auryn.outputs.run-all || 'true' }}
+      run-all-files: ${{ steps.auryn.outputs.run-all-files }}
+      scoped: ${{ steps.scope.outputs.scoped || 'false' }}
     steps:
       - name: Checkout
         if: github.event_name == 'pull_request' && vars.TEST_IMPACT != 'off'
@@ -144,6 +146,22 @@ jobs:
         with:
           auryn-version: 1.8.3
 
+      # A changed lock file needs every test only in the jobs installing from it:
+      # when lock files are all that needs every test, the other jobs run the rest
+      # of the selection.
+      - name: Scope lock file changes to their jobs
+        id: scope
+        if: steps.auryn.outputs.run-all == 'true' && steps.auryn.outputs.run-all-files != '' && steps.auryn.outputs.scoped-run-all == 'false'
+        env:
+          RUN_ALL_FILES: ${{ steps.auryn.outputs.run-all-files }}
+          SCOPED_TESTS_FILE: ${{ steps.auryn.outputs.scoped-tests-file }}
+        run: |
+          for f in $RUN_ALL_FILES; do
+            [[ "$f" =~ ^build_tools/github/[^/]+(\.lock|_lock\.txt)$ ]] || exit 0
+          done
+          cp "$SCOPED_TESTS_FILE" tests.txt
+          echo "scoped=true" >> "$GITHUB_OUTPUT"
+
       - name: Keep the list for the test jobs
         if: steps.auryn.outputs.run-all == 'false'
         env:
@@ -151,7 +169,7 @@ jobs:
         run: cp "$TESTS_FILE" tests.txt
 
       - name: Upload the list
-        if: steps.auryn.outputs.run-all == 'false'
+        if: steps.auryn.outputs.run-all == 'false' || steps.scope.outputs.scoped == 'true'
         uses: actions/upload-artifact@v7.0.2
         with:
           name: test-impact
@@ -322,8 +340,22 @@ jobs:
         run: |
           echo SKLEARN_RUN_FLOAT32_TESTS=1 >> $GITHUB_ENV
 
+      - name: Decide whether this job runs every test
+        shell: bash
+        env:
+          RUN_ALL: ${{ needs.test-impact.outputs.run-all }}
+          SCOPED: ${{ needs.test-impact.outputs.scoped }}
+          RUN_ALL_FILES: ${{ needs.test-impact.outputs.run-all-files }}
+        run: |
+          # every test, unless test impact selected some, or only another job's lock file changed
+          if [[ "$RUN_ALL" == "false" ]] || [[ "$SCOPED" == "true" && " $RUN_ALL_FILES " != *" $LOCK_FILE "* ]]; then
+            echo "TIA_RUN_ALL=false" >> "$GITHUB_ENV"
+          else
+            echo "TIA_RUN_ALL=true" >> "$GITHUB_ENV"
+          fi
+
       - name: Download the tests the change can reach
-        if: needs.test-impact.outputs.run-all == 'false'
+        if: env.TIA_RUN_ALL == 'false'
         uses: actions/download-artifact@v8.0.2
         continue-on-error: true
         with:
@@ -334,8 +366,7 @@ jobs:
         env:
           COMMIT_MESSAGE: ${{ needs.retrieve-commit-message.outputs.message }}
           SELECTED_TESTS: ${{ needs.retrieve-selected-tests.outputs.tests }}
-          COVERAGE: ${{ env.COVERAGE == 'true' && needs.retrieve-selected-tests.outputs.tests == '' && needs.test-impact.outputs.run-all != 'false' }}
-          TIA_RUN_ALL: ${{ needs.test-impact.outputs.run-all != 'false' }}
+          COVERAGE: ${{ env.COVERAGE == 'true' && needs.retrieve-selected-tests.outputs.tests == '' && env.TIA_RUN_ALL == 'true' }}
           TIA_TESTS_FILE: ${{ env.TEST_DIR }}/test-impact/tests.txt
         run: bash -l build_tools/github/test_script.sh
 
@@ -349,11 +380,11 @@ jobs:
 
       - name: Combine coverage reports from parallel test runners
         run: bash -l build_tools/github/combine_coverage_reports.sh
-        if: ${{ env.COVERAGE == 'true' && needs.retrieve-selected-tests.outputs.tests == '' && needs.test-impact.outputs.run-all != 'false' }}
+        if: ${{ env.COVERAGE == 'true' && needs.retrieve-selected-tests.outputs.tests == '' && env.TIA_RUN_ALL == 'true' }}
 
       - name: Upload coverage report to Codecov
         uses: codecov/codecov-action@v7.1.1
-        if: ${{ env.COVERAGE == 'true' && needs.retrieve-selected-tests.outputs.tests == '' && needs.test-impact.outputs.run-all != 'false' }}
+        if: ${{ env.COVERAGE == 'true' && needs.retrieve-selected-tests.outputs.tests == '' && env.TIA_RUN_ALL == 'true' }}
         with:
           files: ./coverage.xml
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -480,8 +511,22 @@ jobs:
         run: |
           echo SKLEARN_RUN_FLOAT32_TESTS=1 >> $GITHUB_ENV
 
+      - name: Decide whether this job runs every test
+        shell: bash
+        env:
+          RUN_ALL: ${{ needs.test-impact.outputs.run-all }}
+          SCOPED: ${{ needs.test-impact.outputs.scoped }}
+          RUN_ALL_FILES: ${{ needs.test-impact.outputs.run-all-files }}
+        run: |
+          # every test, unless test impact selected some, or only another job's lock file changed
+          if [[ "$RUN_ALL" == "false" ]] || [[ "$SCOPED" == "true" && " $RUN_ALL_FILES " != *" $LOCK_FILE "* ]]; then
+            echo "TIA_RUN_ALL=false" >> "$GITHUB_ENV"
+          else
+            echo "TIA_RUN_ALL=true" >> "$GITHUB_ENV"
+          fi
+
       - name: Download the tests the change can reach
-        if: needs.test-impact.outputs.run-all == 'false'
+        if: env.TIA_RUN_ALL == 'false'
         uses: actions/download-artifact@v8.0.2
         continue-on-error: true
         with:
@@ -494,8 +539,7 @@ jobs:
         env:
           COMMIT_MESSAGE: ${{ needs.retrieve-commit-message.outputs.message }}
           SELECTED_TESTS: ${{ needs.retrieve-selected-tests.outputs.tests }}
-          COVERAGE: ${{ env.COVERAGE == 'true' && needs.retrieve-selected-tests.outputs.tests == '' && needs.test-impact.outputs.run-all != 'false' }}
-          TIA_RUN_ALL: ${{ needs.test-impact.outputs.run-all != 'false' }}
+          COVERAGE: ${{ env.COVERAGE == 'true' && needs.retrieve-selected-tests.outputs.tests == '' && env.TIA_RUN_ALL == 'true' }}
           TIA_TESTS_FILE: /temp_dir/test-impact/tests.txt
         run: >
           docker container run --rm
@@ -541,11 +585,11 @@ jobs:
 
       - name: Combine coverage reports from parallel test runners
         run: docker exec skcontainer bash -l build_tools/github/combine_coverage_reports.sh
-        if: ${{ env.COVERAGE == 'true' && needs.retrieve-selected-tests.outputs.tests == '' && needs.test-impact.outputs.run-all != 'false' }}
+        if: ${{ env.COVERAGE == 'true' && needs.retrieve-selected-tests.outputs.tests == '' && env.TIA_RUN_ALL == 'true' }}
 
       - name: Upload coverage report to Codecov
         uses: codecov/codecov-action@v7.1.1
-        if: ${{ env.COVERAGE == 'true' && needs.retrieve-selected-tests.outputs.tests == '' && needs.test-impact.outputs.run-all != 'false' }}
+        if: ${{ env.COVERAGE == 'true' && needs.retrieve-selected-tests.outputs.tests == '' && env.TIA_RUN_ALL == 'true' }}
         with:
           files: ./coverage.xml
           token: ${{ secrets.CODECOV_TOKEN }}
