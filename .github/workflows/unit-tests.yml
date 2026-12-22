@@ -208,7 +208,7 @@ jobs:
             DISTRIB: conda
             LOCK_FILE: build_tools/github/pymin_conda_forge_openblas_ubuntu_2204_linux-64_conda.lock
             SKLEARN_WARNINGS_AS_ERRORS: 1
-            COVERAGE: false
+            COVERAGE: true
             SKLEARN_TESTS_GLOBAL_RANDOM_SEED: 0  # non-default seed
 
           # Linux build with minimum supported version of dependencies
@@ -247,7 +247,7 @@ jobs:
             os: ubuntu-26.04
             DISTRIB: ubuntu
             LOCK_FILE: build_tools/github/ubuntu_system_lock.txt
-            COVERAGE: false
+            COVERAGE: true
             SKLEARN_TESTS_GLOBAL_RANDOM_SEED: 1  # non-default seed
 
           - name: macOS pylatest_conda_forge_arm
@@ -277,7 +277,7 @@ jobs:
             # enabled makes them run extra slow. Since very few parts of the
             # code should have windows-specific code branches, code coverage
             # collection is only done for the non-windows runners.
-            COVERAGE: false
+            COVERAGE: true
             # Enable debug Cython directives to capture IndexError exceptions in
             # combination with the -Werror::pytest.PytestUnraisableExceptionWarning
             # flag for pytest.
@@ -381,6 +381,25 @@ jobs:
       - name: Combine coverage reports from parallel test runners
         run: bash -l build_tools/github/combine_coverage_reports.sh
         if: ${{ env.COVERAGE == 'true' && needs.retrieve-selected-tests.outputs.tests == '' && env.TIA_RUN_ALL == 'true' }}
+
+      - name: Keep the per-test coverage (measurement only)
+        if: ${{ env.COVERAGE == 'true' && env.TIA_RUN_ALL == 'true' }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: cov-${{ github.job }}-${{ strategy.job-index }}
+          path: ${{ env.TEST_DIR }}/.coverage
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 5
+
+      - name: Keep the JUnit results (measurement only)
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: junit-${{ github.job }}-${{ strategy.job-index }}
+          path: ${{ env.TEST_DIR }}/test-data.xml
+          if-no-files-found: ignore
+          retention-days: 5
 
       - name: Upload coverage report to Codecov
         uses: codecov/codecov-action@v7.1.1
@@ -586,6 +605,25 @@ jobs:
       - name: Combine coverage reports from parallel test runners
         run: docker exec skcontainer bash -l build_tools/github/combine_coverage_reports.sh
         if: ${{ env.COVERAGE == 'true' && needs.retrieve-selected-tests.outputs.tests == '' && env.TIA_RUN_ALL == 'true' }}
+
+      - name: Keep the per-test coverage (measurement only)
+        if: ${{ env.COVERAGE == 'true' && env.TIA_RUN_ALL == 'true' }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: cov-${{ github.job }}-${{ strategy.job-index }}
+          path: ${{ env.TEST_DIR }}/.coverage
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 5
+
+      - name: Keep the JUnit results (measurement only)
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: junit-${{ github.job }}-${{ strategy.job-index }}
+          path: ${{ env.TEST_DIR }}/test-data.xml
+          if-no-files-found: ignore
+          retention-days: 5
 
       - name: Upload coverage report to Codecov
         uses: codecov/codecov-action@v7.1.1
