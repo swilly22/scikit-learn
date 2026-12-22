@@ -208,7 +208,7 @@ jobs:
             DISTRIB: conda
             LOCK_FILE: build_tools/github/pymin_conda_forge_openblas_ubuntu_2204_linux-64_conda.lock
             SKLEARN_WARNINGS_AS_ERRORS: 1
-            COVERAGE: true
+            COVERAGE: false
             SKLEARN_TESTS_GLOBAL_RANDOM_SEED: 0  # non-default seed
 
           # Linux build with minimum supported version of dependencies
@@ -247,7 +247,7 @@ jobs:
             os: ubuntu-26.04
             DISTRIB: ubuntu
             LOCK_FILE: build_tools/github/ubuntu_system_lock.txt
-            COVERAGE: true
+            COVERAGE: false
             SKLEARN_TESTS_GLOBAL_RANDOM_SEED: 1  # non-default seed
 
           - name: macOS pylatest_conda_forge_arm

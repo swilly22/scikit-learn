@@ -37,9 +37,8 @@ if [[ "$COVERAGE" == "true" ]]; then
 
     # Use sys.monitoring to make coverage faster for Python >= 3.12
     HAS_SYSMON=$(python -c 'import sys; print(sys.version_info >= (3, 12))')
-    if [[ "$HAS_SYSMON" == "True" ]]; then
-        export COVERAGE_CORE=sysmon
-    fi
+    # Per-test contexts (--cov-context=test) need the classic tracer: sysmon drops them
+    export COVERAGE_CORE=ctrace
     TEST_CMD="$TEST_CMD --cov-config='$COVERAGE_PROCESS_START' --cov=sklearn --cov-report= --cov-context=test"
 fi
 
