@@ -370,6 +370,15 @@ jobs:
           TIA_TESTS_FILE: ${{ env.TEST_DIR }}/test-impact/tests.txt
         run: bash -l build_tools/github/test_script.sh
 
+      - name: Keep the JUnit results (measurement only)
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: junit-${{ github.job }}-${{ strategy.job-index }}
+          path: ${{ env.TEST_DIR }}/test-data.xml
+          if-no-files-found: ignore
+          retention-days: 3
+
       - name: Run doctests in .py and .rst files
         run: bash -l build_tools/github/test_docs.sh
         if: ${{ needs.retrieve-selected-tests.outputs.tests == ''}}
@@ -574,6 +583,15 @@ jobs:
 
       - name: Run tests
         run: docker exec skcontainer bash -l build_tools/github/test_script.sh
+
+      - name: Keep the JUnit results (measurement only)
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: junit-${{ github.job }}-${{ strategy.job-index }}
+          path: ${{ env.TEST_DIR }}/test-data.xml
+          if-no-files-found: ignore
+          retention-days: 3
 
       - name: Run doctests in .py and .rst files
         run: docker exec skcontainer bash -l build_tools/github/test_docs.sh
