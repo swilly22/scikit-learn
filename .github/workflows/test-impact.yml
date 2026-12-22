@@ -19,7 +19,7 @@ concurrency:
 jobs:
   record:
     name: Record test coverage
-    if: github.repository == 'scikit-learn/scikit-learn' && vars.TEST_IMPACT != 'off'
+    if: github.repository == 'swilly22/scikit-learn' && vars.TEST_IMPACT != 'off'
     runs-on: ubuntu-22.04
     timeout-minutes: 180
     env:
