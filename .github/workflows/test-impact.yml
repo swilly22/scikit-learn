@@ -65,4 +65,4 @@ jobs:
       - name: Record test coverage
         uses: FalkorDB/auryn-test-impact@v1.7.0
         with:
-          auryn-version: 1.8.3
+          auryn-version: 1.8.4
