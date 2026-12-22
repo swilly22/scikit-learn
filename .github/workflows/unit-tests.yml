@@ -383,7 +383,7 @@ jobs:
         if: ${{ env.COVERAGE == 'true' && needs.retrieve-selected-tests.outputs.tests == '' && env.TIA_RUN_ALL == 'true' }}
 
       - name: Keep the per-test coverage (measurement only)
-        if: ${{ env.COVERAGE == 'true' && env.TIA_RUN_ALL == 'true' }}
+        if: ${{ always() && env.COVERAGE == 'true' && env.TIA_RUN_ALL == 'true' }}
         uses: actions/upload-artifact@v7.0.2
         with:
           name: cov-${{ github.job }}-${{ strategy.job-index }}
@@ -607,7 +607,7 @@ jobs:
         if: ${{ env.COVERAGE == 'true' && needs.retrieve-selected-tests.outputs.tests == '' && env.TIA_RUN_ALL == 'true' }}
 
       - name: Keep the per-test coverage (measurement only)
-        if: ${{ env.COVERAGE == 'true' && env.TIA_RUN_ALL == 'true' }}
+        if: ${{ always() && env.COVERAGE == 'true' && env.TIA_RUN_ALL == 'true' }}
         uses: actions/upload-artifact@v7.0.2
         with:
           name: cov-${{ github.job }}-${{ strategy.job-index }}
