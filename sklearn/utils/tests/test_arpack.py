@@ -14,3 +14,4 @@ def test_init_arpack_v0(seed):
 
     rng = check_random_state(seed)
     assert_allclose(v0, rng.uniform(-1, 1, size=size))
+    assert v0.shape == (size,)
