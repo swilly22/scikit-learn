@@ -37,6 +37,8 @@ from sklearn.utils.fixes import (
     sp_version,
 )
 
+_TIA_SCENARIO = True
+
 try:
     import pytest_run_parallel  # noqa:F401
 
