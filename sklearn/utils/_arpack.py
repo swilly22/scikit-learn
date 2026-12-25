@@ -29,5 +29,5 @@ def _init_arpack_v0(size, random_state):
         The initialized vector.
     """
     random_state = check_random_state(random_state)
-    v0 = random_state.uniform(-1, 1, size)
+    v0 = random_state.uniform(low=-1, high=1, size=size)
     return v0
